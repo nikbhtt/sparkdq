@@ -1,0 +1,37 @@
+dataset: orders
+checks:
+  - type: row_count
+    min: 100
+    description: A daily extract with fewer rows usually means an upstream job failed.
+  - type: unique
+    columns: [order_id]
+  - type: not_null
+    column: customer_id
+  - type: references
+    name: customer_exists
+    column: customer_id
+    dataset: customers
+    ref_column: customer_id
+  - type: in_set
+    column: status
+    values: [placed, shipped, delivered, returned]
+  - type: between
+    column: amount
+    min: 0
+    max: 500000
+  - type: regex
+    name: email_format
+    column: email
+    pattern: '^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$'
+  - type: in_set
+    name: currency_mostly_inr
+    column: currency
+    values: [INR]
+    mostly: 0.995
+    severity: warn
+  - type: expression
+    name: returned_orders_have_amount
+    expr: "status <> 'returned' OR amount > 0"
+  - type: freshness
+    column: created_at
+    max_age_hours: 24
